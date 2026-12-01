@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SRE Governed Loop — CTO Console</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <header class="top-bar" aria-label="Control bar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <h1>Governed SRE Agent</h1>
+            <p class="sub">Standard Agent Spec v0.2.0 · cluster_mutations: <strong id="cluster-mutations">0</strong></p>
+          </div>
+        </div>
+        <div class="preset-row" id="preset-row" role="group" aria-label="Incident presets"></div>
+        <div class="mode-row" role="group" aria-label="Execution modes">
+          <label><input type="checkbox" name="mode" value="small" checked /> Small</label>
+          <label><input type="checkbox" name="mode" value="hybrid" checked /> Hybrid</label>
+          <label><input type="checkbox" name="mode" value="frontier" checked /> Frontier</label>
+        </div>
+        <div class="policy-toggle" role="group" aria-label="Policy pack">
+          <button type="button" class="btn pack active" data-pack="v1-level2-default">L2 Human-Gated</button>
+          <button type="button" class="btn pack" data-pack="v2-level3-reversible">L3 Bounded Rollback</button>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn ghost" id="curl-inspector">Webhook curl</button>
+          <div class="kill-switch" id="kill-switch">
+            <span class="ks-label">Red Button</span>
+            <span class="ks-state armed" id="ks-state">ARMED</span>
+            <span class="ks-gen" id="ks-gen">gen 0</span>
+            <button type="button" class="btn danger" id="ks-trip">Trip</button>
+            <button type="button" class="btn" id="ks-reset" disabled>Reset</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="estate-canvas" aria-label="Connected Estate Canvas">
+        <div class="section-head canvas-head">
+          <h2>Connected Estate Canvas</h2>
+          <div id="hop-stepper" class="hop-stepper" role="group" aria-label="Hop depth stepper">
+            <!-- populated by app.ts -->
+          </div>
+          <div id="canvas-filters" class="canvas-filters" role="group" aria-label="Layer and edge filters">
+            <!-- populated by app.ts -->
+          </div>
+        </div>
+        <div class="canvas-layout">
+          <div id="cy-root" class="cy-root" aria-label="Causal subgraph"></div>
+          <aside class="canvas-side">
+            <ol id="hop-list" class="hop-list" aria-label="Hop-ordered path"></ol>
+            <div class="change-set-banner" id="change-set-banner">Staged Change Set — idle</div>
+            <div class="saga-panel" id="saga-panel">
+              <h3>Remediation Saga</h3>
+              <p class="saga-phase" id="saga-phase">—</p>
+              <p class="saga-workflow" id="saga-workflow-id">workflow: —</p>
+              <div class="saga-actions">
+                <button type="button" class="btn primary" id="saga-approve">Approve Remediation</button>
+                <button type="button" class="btn" id="saga-reject">Reject</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="economics" aria-label="Three-mode economics">
+        <div class="section-head">
+          <h2>Live Economics &amp; Quality</h2>
+          <label class="fleet-slider">
+            Fleet volume
+            <input type="range" id="fleet-volume" min="100" max="10000" step="100" value="2000" />
+            <span id="fleet-label">2,000 alerts/day</span>
+          </label>
+        </div>
+        <div class="mode-cards" id="mode-cards"></div>
+      </section>
+
+      <section class="pipeline" aria-label="Five-stage pipeline">
+        <div class="plane-headers">
+          <h2 class="plane reasoning">Read-Only Reasoning Plane</h2>
+          <h2 class="plane control">Zero-LLM Deterministic Control Plane</h2>
+        </div>
+        <ol class="stages" id="stages">
+          <li class="stage" data-stage="1"><h3>1 · Detected</h3><div class="stage-body" id="stage-1"></div></li>
+          <li class="stage" data-stage="2"><h3>2 · Investigating</h3><div class="stage-body specialists" id="stage-2"></div></li>
+          <li class="stage" data-stage="3"><h3>3 · Proposing</h3><div class="stage-body" id="stage-3"></div></li>
+          <li class="stage" data-stage="4"><h3>4 · Gate 1 Validate</h3><div class="stage-body" id="stage-4"></div></li>
+          <li class="stage" data-stage="5"><h3>5 · Policy &amp; Actuation</h3><div class="stage-body" id="stage-5"></div></li>
+        </ol>
+        <div class="approval-bar" id="approval-bar" hidden>
+          <p id="policy-receipt"></p>
+          <button type="button" class="btn primary" id="approve-btn">Approve</button>
+          <button type="button" class="btn" id="deny-btn">Deny</button>
+        </div>
+      </section>
+
+      <footer class="drawers">
+        <details class="drawer">
+          <summary>DuckDB Quack SQL (read-only)</summary>
+          <textarea id="quack-sql" rows="6" spellcheck="false" readonly>SELECT symbol_fqn, from_excerpt, to_excerpt
+FROM orbit.gl_definition diff — use POST /api/context-graph/query/*</textarea>
+        </details>
+        <details class="drawer" id="ingest-drawer">
+          <summary>Ingest &amp; Sync Health</summary>
+          <p class="ingest-gen" id="ingest-generation">generation: —</p>
+          <ul class="quarantine-list" id="quarantine-list"></ul>
+        </details>
+        <details class="drawer">
+          <summary>Raw Spec v0.2.0 WebSocket frames</summary>
+          <pre id="ws-frames" class="frame-log"></pre>
+        </details>
+      </footer>
+    </div>
+
+    <dialog id="curl-modal" class="modal">
+      <form method="dialog">
+        <h2>Webhook inspector</h2>
+        <p class="hint">Bearer token from <code>GET /api/demo/config</code></p>
+        <textarea id="curl-body" rows="12" readonly spellcheck="false"></textarea>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="copy-curl">Copy</button>
+          <button type="submit" class="btn primary">Close</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

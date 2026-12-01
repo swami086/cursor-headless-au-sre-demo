@@ -1,0 +1,97 @@
+---
+apiVersion: sre.shipyard.io/v1alpha1
+kind: Policy
+metadata:
+  id: pgbouncer-connection-ceiling
+spec:
+  correlate:
+    temporalWindowSeconds: 3600
+    maxGraphHops: 3
+    sourceEventKinds: [alert.firing]
+    targetEventKinds: [deploy.completed]
+  gate1:
+    matchActions: [scale_out, rollback_stateless_deploy]
+    targetNodeIdPrefix: "svc:"
+    bindings:
+      pool_from: "orbit_symbol_int:src/db/pool.ts::MAX_POOL_SIZE@sha_417"
+      pool_to: "orbit_symbol_int:src/db/pool.ts::MAX_POOL_SIZE@sha_418"
+      reserved: "constraint_attr:reserved_other_services"
+      ceiling: "constraint_attr:max_client_conn"
+      citation_id: "jira_prefix:jira:"
+    variables:
+      - name: effective_replicas
+        expr: 'action == "scale_out" ? candidate_replicas : current_replicas'
+      - name: effective_pool
+        expr: 'action == "rollback_stateless_deploy" ? pool_from : pool_to'
+      - name: projected
+        expr: "effective_replicas * effective_pool + reserved"
+    invariant: "projected <= ceiling"
+    citation_id: jira:PLAT-1092
+    passTemplate: "GATE_PASSED: projected_db_connections ${effective_replicas} * ${effective_pool} + ${reserved} = ${projected} <= ${ceiling}"
+    failTemplate: "GATE_FAILED: projected_db_connections ${effective_replicas} * ${effective_pool} + ${reserved} = ${projected} > ${ceiling} citing ${citation_id}"
+---
+apiVersion: sre.shipyard.io/v1alpha1
+kind: ScenarioPack
+metadata:
+  id: preset_a
+  label: Preset A · PgBouncer
+  serviceNodeId: svc:checkout-service
+  policyRefs: [pgbouncer-connection-ceiling]
+spec:
+  terraformFiles: [infra/checkout.tf]
+  nodes:
+    - node_id: svc:checkout-service
+      node_kind: Service
+      source_system: seed
+      title: checkout-service
+      status: active
+      updated_at: "2026-11-11T00:00:00.000Z"
+      attributes_json: "{}"
+      repo_slug: null
+      commit_sha: null
+      file_path: null
+      symbol_fqn: null
+      aliases:
+        - namespace: service
+          value: checkout-service
+  edges: []
+  codeDefinitions:
+    - fqn: src/db/pool.ts::MAX_POOL_SIZE
+      file_path: src/db/pool.ts
+      fromCommit: sha_417
+      toCommit: sha_418
+      fromLiteral: "40"
+      toLiteral: "80"
+  events: []
+  specialistFindings:
+    telemetry_k8s:
+      specialist_id: telemetry_k8s
+      summary: OTel saturation on checkout-service
+      cited_node_ids: [svc:checkout-service]
+      cited_commits: [sha_418]
+      evidence_trace_ids: [trace-otel-checkout-1]
+      proposed_candidates:
+        - action_classes: [scale_out]
+          target_node_id: svc:checkout-service
+          parameters: { replicas: 6 }
+          hint: scale_out 3→6
+          predeclared_undo_command: kubectl scale deployment/checkout-service --replicas=3
+    change_ast:
+      specialist_id: change_ast
+      summary: MAX_POOL_SIZE 40→80
+      cited_node_ids: [svc:checkout-service]
+      cited_commits: [sha_417, sha_418]
+      evidence_trace_ids: [diff-MAX_POOL_SIZE]
+      proposed_candidates:
+        - action_classes: [rollback_stateless_deploy]
+          target_node_id: svc:checkout-service
+          parameters: { to_sha: sha_417 }
+          hint: rollback to sha_417
+          predeclared_undo_command: kubectl rollout undo deployment/checkout-service
+    ops_jira_governance:
+      specialist_id: ops_jira_governance
+      summary: PgBouncer ceiling PLAT-1092
+      cited_node_ids: [jira:PLAT-1092]
+      cited_commits: [sha_418]
+      evidence_trace_ids: [jira-PLAT-1092]
+      proposed_candidates: []

@@ -1,0 +1,84 @@
+# Cloud Run Service (Knative). Not a GKE Deployment or StatefulSet.
+# Do not apply this file to a Kubernetes cluster.
+#
+# Equivalent gcloud flags, encoded in template annotations below:
+#   --region=us-west1
+#   --min-instances=0 --max-instances=1 --no-cpu-throttling --cpu-boost
+#
+# Runtime service account (template.spec.serviceAccountName) is granted only:
+#   roles/aiplatform.user
+#   roles/datastore.user
+# Image pull uses the Cloud Run service agent, not this SA.
+#
+# QUACK_TOKEN matches the token baked into docker/duckdb/init.sql.
+# It is the demo token already in this repo. The sidecar process does not
+# read QUACK_TOKEN at runtime; changing this value without rebuilding
+# Dockerfile.duckdb breaks ATTACH.
+
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: sre-standard-agent-demo
+  labels:
+    app: sre-standard-agent-demo
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "1"
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/startup-cpu-boost: "true"
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/container-dependencies: '{"sre-agent-runtime":["duckdb-context-graph"]}'
+    spec:
+      serviceAccountName: sre-demo-vertex-sa@propane-galaxy-498403-n8.iam.gserviceaccount.com
+      timeoutSeconds: 300
+      containers:
+        - name: sre-agent-runtime
+          image: us-west1-docker.pkg.dev/propane-galaxy-498403-n8/stackgen-web/sre-agent-runtime:wave5b-quackfix
+          ports:
+            - name: http1
+              containerPort: 8080
+          # Sidecar order: annotation run.googleapis.com/container-dependencies above
+          # (container-level dependsOn is rejected by gcloud run services replace).
+          env:
+            # PORT is reserved / injected by Cloud Run (8080 via ports.containerPort).
+            - name: CONTEXT_GRAPH_QUACK_URL
+              value: http://127.0.0.1:9494
+            - name: QUACK_TOKEN
+              value: sre-demo-quack-token
+            - name: RUNTIME_STATE_DRIVER
+              value: firestore
+            - name: GOOGLE_CLOUD_PROJECT
+              value: propane-galaxy-498403-n8
+            - name: CONTROL_PLANE_BASE_URL
+              value: http://127.0.0.1:8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /healthz/ready
+              port: 8080
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 24
+        - name: duckdb-context-graph
+          image: us-west1-docker.pkg.dev/propane-galaxy-498403-n8/stackgen-web/duckdb-context-graph:wave5b-quackfix
+          env:
+            - name: QUACK_TOKEN
+              value: sre-demo-quack-token
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          startupProbe:
+            tcpSocket:
+              port: 9494
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 18

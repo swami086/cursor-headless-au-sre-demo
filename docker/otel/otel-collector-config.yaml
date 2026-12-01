@@ -1,0 +1,37 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  redaction:
+    allow_all_keys: true
+  transform:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - set(name, name)
+
+exporters:
+  file:
+    path: /file-exporter/traces.json
+    format: json
+    rotation:
+      max_megabytes: 49
+
+connectors:
+  spanmetrics:
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [redaction, transform]
+      exporters: [spanmetrics, file]
+    metrics:
+      receivers: [spanmetrics]
+      exporters: [file]

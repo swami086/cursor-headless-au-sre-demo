@@ -1,0 +1,133 @@
+services:
+  duckdb-context-graph:
+    build:
+      context: .
+      dockerfile: Dockerfile.duckdb
+    image: sre-demo/duckdb-context-graph:wave5b
+    # Loopback only — Quack token is demo-known (EGM). Compose network still used by runtime.
+    ports:
+      - '127.0.0.1:9494:9494'
+    environment:
+      QUACK_TOKEN: sre-demo-quack-token
+      QUACK_SERVE_URI: quack://0.0.0.0:9494
+    stdin_open: true
+    tty: true
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'bash -c "echo > /dev/tcp/127.0.0.1/9494" || exit 1',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  temporal:
+    image: temporalio/temporal:1.10.0
+    command: server start-dev --ip 0.0.0.0
+    ports:
+      - '127.0.0.1:7233:7233'
+      - '127.0.0.1:8233:8233'
+
+  sre-agent-runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sre-demo/sre-agent-runtime:wave5b
+    # Loopback only — reach via IAP/SSH tunnel (EGM).
+    ports:
+      - '127.0.0.1:18080:8080'
+    environment:
+      PORT: '8080'
+      CONTEXT_GRAPH_QUACK_URL: http://duckdb-context-graph:9494
+      QUACK_TOKEN: sre-demo-quack-token
+      RUNTIME_STATE_DRIVER: sqlite
+      GOOGLE_CLOUD_PROJECT: propane-galaxy-498403-n8
+      CONTROL_PLANE_BASE_URL: http://127.0.0.1:8080
+      TEMPORAL_ADDRESS: temporal:7233
+      MOCK_VERTEX: ${MOCK_VERTEX:-1}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      duckdb-context-graph:
+        condition: service_healthy
+
+  neo4j:
+    profiles: [live-connectors]
+    build:
+      context: .
+      dockerfile: docker/neo4j/Dockerfile
+    image: sre-demo/neo4j-cartography:5.26.33
+    environment:
+      NEO4J_AUTH: none
+    volumes:
+      - neo4j-import:/var/lib/neo4j/import
+    networks: [ingestion]
+
+  cartography:
+    profiles: [live-connectors]
+    image: ghcr.io/cartography-cncf/cartography:0.144.0
+    restart: "no"
+    depends_on:
+      neo4j:
+        condition: service_started
+    command: ["--neo4j-uri", "bolt://neo4j:7687"]
+    networks: [ingestion]
+
+  neo4j-export:
+    profiles: [live-connectors]
+    image: neo4j:5.26.33
+    depends_on:
+      cartography:
+        condition: service_completed_successfully
+      neo4j:
+        condition: service_started
+    entrypoint: ["cypher-shell", "-a", "bolt://neo4j:7687"]
+    command:
+      - "CALL apoc.export.json.all('/var/lib/neo4j/import/cartography.jsonl', {});"
+    networks: [ingestion]
+
+  otel-collector:
+    profiles: [live-connectors]
+    image: otel/opentelemetry-collector-contrib:0.114.0
+    command: ['--config=/etc/otel-collector-config.yaml']
+    volumes:
+      - ./docker/otel/otel-collector-config.yaml:/etc/otel-collector-config.yaml:ro
+    tmpfs:
+      - /file-exporter:mode=1777
+    networks: [ingestion]
+
+  ingestion-worker:
+    profiles: [live-connectors]
+    image: sre-demo/sre-agent-runtime:wave5b
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - node
+      - --experimental-strip-types
+      - --input-type=module
+      - -e
+      - "import { startIngestionWorker } from './src/runtime/ingestionWorker.ts'; await startIngestionWorker();"
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      CONTEXT_GRAPH_SNAPSHOT_DIR: /app/data/snapshots
+      CARTOGRAPHY_JSONL: /var/lib/neo4j/import/cartography.jsonl
+    user: "1000:1000"
+    volumes:
+      - ./data:/app/data
+      - neo4j-import:/var/lib/neo4j/import:ro
+    networks: [ingestion, default]
+
+  otel-lgtm:
+    profiles: [grafana-mcp]
+    image: grafana/otel-lgtm:0.11.1
+    networks: [ingestion]
+
+networks:
+  ingestion:
+    name: sre-demo-ingestion
+
+volumes:
+  neo4j-import:

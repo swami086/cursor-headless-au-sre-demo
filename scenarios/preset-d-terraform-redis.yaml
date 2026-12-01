@@ -1,0 +1,62 @@
+---
+apiVersion: sre.shipyard.io/v1alpha1
+kind: Policy
+metadata:
+  id: redis-memory-ceiling
+spec:
+  correlate:
+    temporalWindowSeconds: 3600
+    maxGraphHops: 4
+    sourceEventKinds: [redis.eviction]
+    targetEventKinds: [deploy.completed]
+  gate1:
+    matchActions: [scale_out, rollback_stateless_deploy, patch_terraform_resource]
+    targetNodeIdPrefix: "svc:"
+    bindings:
+      buffer_from_mb: "orbit_literal:512@sha_501"
+      buffer_to_mb: "orbit_literal:1024@sha_502"
+      reserved_system_mb: "orbit_literal:512@reserved"
+      maxmemory_mb: "orbit_literal:4096@ceiling"
+      citation_id: "jira_prefix:jira:"
+    variables:
+      - name: effective_replicas
+        expr: 'action == "scale_out" ? candidate_replicas : current_replicas'
+      - name: effective_buffer_mb
+        expr: 'action == "rollback_stateless_deploy" ? buffer_from_mb : buffer_to_mb'
+      - name: effective_ceiling
+        expr: 'action == "patch_terraform_resource" ? patched_value : maxmemory_mb'
+      - name: projected
+        expr: "effective_replicas * effective_buffer_mb + reserved_system_mb"
+    invariant: "projected <= effective_ceiling"
+    citation_id: jira:REDIS-1
+    passTemplate: "GATE_PASSED: projected ${effective_replicas} * ${effective_buffer_mb} + ${reserved_system_mb} = ${projected} <= ${effective_ceiling}"
+    failTemplate: "GATE_FAILED: projected ${effective_replicas} * ${effective_buffer_mb} + ${reserved_system_mb} = ${projected} > ${effective_ceiling}"
+---
+apiVersion: sre.shipyard.io/v1alpha1
+kind: ScenarioPack
+metadata:
+  id: preset_d
+  label: Preset D · Redis TF Drift
+  serviceNodeId: svc:cart-service
+  policyRefs: [redis-memory-ceiling]
+spec:
+  terraformFiles: [infra/redis.tf]
+  nodes:
+    - node_id: svc:cart-service
+      node_kind: Service
+      source_system: seed
+      title: cart-service
+      status: active
+      updated_at: "2026-11-11T00:00:00.000Z"
+      attributes_json: "{}"
+      repo_slug: null
+      commit_sha: null
+      file_path: null
+      symbol_fqn: null
+      aliases:
+        - namespace: service
+          value: cart-service
+  edges: []
+  codeDefinitions: []
+  events: []
+  specialistFindings: {}

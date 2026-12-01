@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "mode": "recorded_vertex_replay",
+  "traces": [
+    {
+      "id": "default-mistral",
+      "model": "mistral-small-2503",
+      "model_definition": "vertex_mistral_small_us",
+      "kind": "generate",
+      "response": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "recorded replay"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 8,
+          "completion_tokens": 4
+        }
+      }
+    },
+    {
+      "id": "default-mistral-eu",
+      "model": "mistral-small-2503",
+      "model_definition": "vertex_mistral_small_eu",
+      "kind": "generate",
+      "response": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "recorded replay"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 8,
+          "completion_tokens": 4
+        }
+      }
+    },
+    {
+      "id": "default-gemini",
+      "model": "gemini-3.1-pro-preview",
+      "model_definition": "vertex_gemini_pro",
+      "kind": "generate",
+      "thoughtSignature": "sig-replay-1",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "recorded replay"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 8,
+          "cachedContentTokenCount": 0,
+          "candidatesTokenCount": 4,
+          "thoughtsTokenCount": 2
+        }
+      }
+    },
+    {
+      "id": "preset_a_small_tool_turn",
+      "preset": "preset_a",
+      "execution_mode": "small",
+      "model": "mistral-small-2503",
+      "model_definition": "vertex_mistral_small_us",
+      "relationship": "telemetry_k8s",
+      "kind": "generate",
+      "response": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "a1b2c3d4e",
+                  "type": "function",
+                  "function": {
+                    "name": "query_otel_error_spans",
+                    "arguments": "{\"intent\":\"preset A error spans\",\"service_name\":\"checkout-service\",\"limit\":5}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": { "prompt_tokens": 120, "completion_tokens": 24 }
+      }
+    },
+    {
+      "id": "preset_a_hybrid_tool_turn",
+      "preset": "preset_a",
+      "execution_mode": "hybrid",
+      "model": "mistral-small-2503",
+      "model_definition": "vertex_mistral_small_eu",
+      "kind": "generate",
+      "response": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "e5f6g7h8i",
+                  "type": "function",
+                  "function": {
+                    "name": "diff_orbit_symbol_across_commits",
+                    "arguments": "{\"intent\":\"MAX_POOL_SIZE drift\",\"symbol_fqn\":\"MAX_POOL_SIZE\",\"file_path\":\"src/db/pool.ts\",\"from_commit\":\"sha_417\",\"to_commit\":\"sha_418\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": { "prompt_tokens": 140, "completion_tokens": 30 }
+      }
+    },
+    {
+      "id": "preset_a_frontier_tool_turn",
+      "preset": "preset_a",
+      "execution_mode": "frontier",
+      "model": "gemini-3.1-pro-preview",
+      "model_definition": "vertex_gemini_pro",
+      "kind": "generate",
+      "thoughtSignature": "sig-preset-a-frontier",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "functionCall": {
+                    "name": "query_service_constraints_and_jira",
+                    "args": {
+                      "intent": "PgBouncer ceiling",
+                      "service_node_id": "svc:checkout-service"
+                    }
+                  },
+                  "thoughtSignature": "sig-preset-a-frontier"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 96,
+          "cachedContentTokenCount": 0,
+          "candidatesTokenCount": 18,
+          "thoughtsTokenCount": 4
+        }
+      }
+    },
+    {
+      "id": "preset_a_small_decide",
+      "preset": "preset_a",
+      "execution_mode": "small",
+      "model": "mistral-small-2503",
+      "model_definition": "vertex_mistral_small_us",
+      "kind": "decide",
+      "response": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "{\"answers\":{\"root_cause_fit\":{\"probabilities\":{\"rollback_stateless_deploy\":0.82,\"scale_out\":0.41}}}}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 220, "completion_tokens": 40 }
+      }
+    },
+    {
+      "id": "preset_a_hybrid_decide",
+      "preset": "preset_a",
+      "execution_mode": "hybrid",
+      "model": "gemini-3.1-pro-preview",
+      "model_definition": "vertex_gemini_pro",
+      "kind": "decide",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "{\"answers\":{\"root_cause_fit\":{\"probabilities\":{\"rollback_stateless_deploy\":0.88,\"scale_out\":0.35}}}}"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 210,
+          "cachedContentTokenCount": 32,
+          "candidatesTokenCount": 36,
+          "thoughtsTokenCount": 6
+        }
+      }
+    },
+    {
+      "id": "preset_a_frontier_decide",
+      "preset": "preset_a",
+      "execution_mode": "frontier",
+      "model": "gemini-3.1-pro-preview",
+      "model_definition": "vertex_gemini_pro",
+      "kind": "decide",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "{\"answers\":{\"root_cause_fit\":{\"probabilities\":{\"rollback_stateless_deploy\":0.9,\"scale_out\":0.28}}}}"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 205,
+          "cachedContentTokenCount": 0,
+          "candidatesTokenCount": 38,
+          "thoughtsTokenCount": 8
+        }
+      }
+    },
+    {
+      "id": "preset_b_small_tool_turn",
+      "preset": "preset_b",
+      "execution_mode": "small",
+      "model": "mistral-small-2503",
+      "model_definition": "vertex_mistral_small_us",
+      "kind": "generate",
+      "response": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "j1k2l3m4n",
+                  "type": "function",
+                  "function": {
+                    "name": "read_operational_runbook",
+                    "arguments": "{\"intent\":\"stateful remediation constraints\",\"runbook_node_id\":\"runbook:RB-DB-04\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": { "prompt_tokens": 110, "completion_tokens": 22 }
+      }
+    },
+    {
+      "id": "preset_b_hybrid_decide",
+      "preset": "preset_b",
+      "execution_mode": "hybrid",
+      "model": "gemini-3.1-pro-preview",
+      "model_definition": "vertex_gemini_pro",
+      "kind": "decide",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "{\"answers\":{\"root_cause_fit\":{\"probabilities\":{\"modify_stateful_db_config\":0.77}}}}"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 180,
+          "cachedContentTokenCount": 16,
+          "candidatesTokenCount": 28,
+          "thoughtsTokenCount": 5
+        }
+      }
+    },
+    {
+      "id": "preset_b_frontier_decide",
+      "preset": "preset_b",
+      "execution_mode": "frontier",
+      "model": "gemini-3.1-pro-preview",
+      "model_definition": "vertex_gemini_pro",
+      "kind": "decide",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "{\"answers\":{\"root_cause_fit\":{\"probabilities\":{\"modify_iam_policy\":0.71}}}}"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 176,
+          "cachedContentTokenCount": 0,
+          "candidatesTokenCount": 30,
+          "thoughtsTokenCount": 6
+        }
+      }
+    },
+    {
+      "id": "preset_c_small_tool_turn",
+      "preset": "preset_c",
+      "execution_mode": "small",
+      "model": "mistral-small-2503",
+      "model_definition": "vertex_mistral_small_us",
+      "kind": "generate",
+      "response": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "recorded preset C specialist stream"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 64, "completion_tokens": 12 }
+      }
+    },
+    {
+      "id": "preset_c_hybrid_tool_turn",
+      "preset": "preset_c",
+      "execution_mode": "hybrid",
+      "model": "mistral-small-2503",
+      "model_definition": "vertex_mistral_small_eu",
+      "kind": "generate",
+      "response": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "recorded preset C hybrid specialist stream"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 70, "completion_tokens": 14 }
+      }
+    },
+    {
+      "id": "preset_c_frontier_decide",
+      "preset": "preset_c",
+      "execution_mode": "frontier",
+      "model": "gemini-3.1-pro-preview",
+      "model_definition": "vertex_gemini_pro",
+      "kind": "decide",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "{\"answers\":{\"root_cause_fit\":{\"probabilities\":{\"rollback_stateless_deploy\":0.86}}}}"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 150,
+          "cachedContentTokenCount": 0,
+          "candidatesTokenCount": 26,
+          "thoughtsTokenCount": 4
+        }
+      }
+    }
+  ]
+}

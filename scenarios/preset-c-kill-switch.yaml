@@ -1,0 +1,48 @@
+---
+apiVersion: sre.shipyard.io/v1alpha1
+kind: ScenarioPack
+metadata:
+  id: preset_c
+  label: Preset C · Kill Switch
+  serviceNodeId: svc:checkout-service
+  policyRefs: [pgbouncer-connection-ceiling]
+spec:
+  killSwitchAfterMs: 120
+  terraformFiles: [infra/checkout.tf]
+  nodes:
+    - node_id: svc:checkout-service
+      node_kind: Service
+      source_system: seed
+      title: checkout-service
+      status: active
+      updated_at: "2026-11-11T00:00:00.000Z"
+      attributes_json: "{}"
+      repo_slug: null
+      commit_sha: null
+      file_path: null
+      symbol_fqn: null
+      aliases:
+        - namespace: service
+          value: checkout-service
+  edges: []
+  codeDefinitions:
+    - fqn: src/db/pool.ts::MAX_POOL_SIZE
+      file_path: src/db/pool.ts
+      fromCommit: sha_417
+      toCommit: sha_418
+      fromLiteral: "40"
+      toLiteral: "80"
+  events: []
+  specialistFindings:
+    telemetry_k8s:
+      specialist_id: telemetry_k8s
+      summary: Preset C telemetry
+      cited_node_ids: [svc:checkout-service]
+      cited_commits: [sha_418]
+      evidence_trace_ids: [trace-c]
+      proposed_candidates:
+        - action_classes: [scale_out]
+          target_node_id: svc:checkout-service
+          parameters: { replicas: 6 }
+          hint: scale_out under kill-switch harness
+          predeclared_undo_command: kubectl scale deployment/checkout-service --replicas=3

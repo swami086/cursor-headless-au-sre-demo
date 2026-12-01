@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+# Wave 2A: containerized read-only context_graph.duckdb + Quack :9494
+
+FROM duckdb/duckdb:2.0.0 AS duckdb_bin
+
+FROM debian:bookworm-slim AS builder
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY --from=duckdb_bin /duckdb /usr/local/bin/duckdb
+
+ENV DUCKDB_EXTENSION_DIRECTORY=/opt/duckdb/extensions
+RUN mkdir -p /opt/duckdb/extensions /data /build
+
+# Quack community extension is unsigned on some platforms; -unsigned required at process start.
+RUN duckdb -unsigned -c "INSTALL quack;"
+
+WORKDIR /build
+COPY scripts/seed-context-graph.sql /build/scripts/seed-context-graph.sql
+
+RUN duckdb /data/context_graph.duckdb < /build/scripts/seed-context-graph.sql \
+  && chmod 0444 /data/context_graph.duckdb
+
+FROM debian:bookworm-slim AS runtime
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates bash \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY --from=duckdb_bin /duckdb /usr/local/bin/duckdb
+COPY --from=builder /root/.duckdb/extensions /opt/duckdb/extensions
+COPY --from=builder /data/context_graph.duckdb /data/context_graph.duckdb
+COPY docker/duckdb/init.sql /etc/duckdb/init.sql
+COPY docker/duckdb/entrypoint.sh /usr/local/bin/duckdb-entrypoint.sh
+RUN chmod 0755 /usr/local/bin/duckdb-entrypoint.sh \
+  && chown nobody:nogroup /data/context_graph.duckdb
+
+ENV DUCKDB_EXTENSION_DIRECTORY=/opt/duckdb/extensions
+ENV QUACK_TOKEN=sre-demo-quack-token
+ENV QUACK_SERVE_URI=quack://0.0.0.0:9494
+ENV HOME=/var/lib/duckdb
+
+RUN mkdir -p /var/lib/duckdb && chown nobody:nogroup /var/lib/duckdb
+
+EXPOSE 9494
+
+USER nobody
+
+# Compose can still override CMD to use -init/-serve + tty; Cloud Run uses this entrypoint.
+CMD ["/usr/local/bin/duckdb-entrypoint.sh"]

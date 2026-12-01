@@ -1,0 +1,16 @@
+# Optional VM overlay (defaults already loopback-bound in docker-compose.yml).
+#   docker compose -f docker-compose.yml -f docker-compose.vm.yml up -d
+#
+# Access (local 18081 so Compose on 18080 stays free):
+#   gcloud compute start-iap-tunnel cursor-headless-au 18080 \
+#     --local-host-port=localhost:18081 --zone=australia-southeast1-a \
+#     --project=propane-galaxy-498403-n8
+# Browser: http://127.0.0.1:18081/
+
+services:
+  duckdb-context-graph:
+    ports: !override []
+
+  sre-agent-runtime:
+    environment:
+      MOCK_VERTEX: ${MOCK_VERTEX:-1}

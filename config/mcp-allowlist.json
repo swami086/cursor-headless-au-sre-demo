@@ -1,0 +1,12 @@
+{
+  "servers": [
+    {
+      "name": "grafana",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@grafana/mcp-server"],
+      "env": ["GRAFANA_URL"],
+      "tools": ["grafana/search_dashboards"]
+    }
+  ]
+}

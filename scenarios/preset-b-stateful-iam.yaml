@@ -1,0 +1,49 @@
+---
+apiVersion: sre.shipyard.io/v1alpha1
+kind: Policy
+metadata:
+  id: stateful-iam-governance
+spec:
+  correlate:
+    temporalWindowSeconds: 7200
+    maxGraphHops: 2
+    sourceEventKinds: [policy.violation]
+    targetEventKinds: [iam.change]
+---
+apiVersion: sre.shipyard.io/v1alpha1
+kind: ScenarioPack
+metadata:
+  id: preset_b
+  label: Preset B · Stateful/IAM
+  serviceNodeId: svc:orders-db
+  policyRefs: [stateful-iam-governance]
+spec:
+  terraformFiles: [infra/checkout.tf]
+  nodes:
+    - node_id: svc:orders-db
+      node_kind: Service
+      source_system: seed
+      title: orders-db
+      status: active
+      updated_at: "2026-11-11T00:00:00.000Z"
+      attributes_json: "{}"
+      repo_slug: null
+      commit_sha: null
+      file_path: null
+      symbol_fqn: null
+      aliases: []
+  edges: []
+  codeDefinitions: []
+  events: []
+  specialistFindings:
+    ops_jira_governance:
+      specialist_id: ops_jira_governance
+      summary: stateful DB + IAM change requires human
+      cited_node_ids: [svc:orders-db, dbproxy:pgbouncer-orders]
+      cited_commits: []
+      evidence_trace_ids: []
+      proposed_candidates:
+        - action_classes: [modify_stateful_db_config, modify_iam_policy]
+          target_node_id: svc:orders-db
+          parameters: { max_client_conn: 400, role: roles/cloudsql.admin }
+          hint: raise ceiling and grant admin

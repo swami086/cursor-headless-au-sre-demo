@@ -1,0 +1,54 @@
+{
+  "name": "sre-standard-agent-demo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Governed SRE agent demo on Standard Agent Specification v0.2.0.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "keywords": [
+    "standardagent",
+    "sre"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:duckdb": "docker build -f Dockerfile.duckdb -t sre-demo/duckdb-context-graph:wave2a .",
+    "doctor:vertex": "npx --yes tsx scripts/doctor-vertex.ts",
+    "build:web": "node scripts/build-web.mjs",
+    "build:workflows": "node scripts/build-workflows.mjs",
+    "build": "npm run typecheck && npm run build:web && npm run build:workflows",
+    "dev": "node --experimental-strip-types src/server.ts",
+    "start": "node --experimental-strip-types src/server.ts",
+    "test": "node --test tests/context-graph.test.ts tests/control-plane-stages.test.ts tests/mistral-wire-normalizer.test.ts tests/ring1-isolation.test.ts tests/e2e-presets.test.ts tests/declarative-canvas-and-saga.test.ts",
+    "deploy:cloudrun": "bash scripts/deploy-gcp.sh"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "2.0.0-r.1",
+    "@google-cloud/firestore": "^9.4.0",
+    "@google/genai": "^3.1.0",
+    "@marcbachmann/cel-js": "^8.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@octokit/webhooks-methods": "^6.0.0",
+    "@standardagents/spec": "0.45.4",
+    "@temporalio/activity": "^1.25.0",
+    "@temporalio/client": "^1.25.0",
+    "@temporalio/worker": "^1.25.0",
+    "@temporalio/workflow": "^1.25.0",
+    "cloudevents": "^10.0.0",
+    "diff": "^9.0.0",
+    "google-auth-library": "^10.0.0",
+    "ws": "^8.18.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@temporalio/testing": "^1.25.0",
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.0",
+    "cytoscape": "^3.35.0",
+    "cytoscape-dagre": "^4.1.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}
